@@ -6,6 +6,9 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
@@ -27,6 +30,7 @@ public class MainActivity extends Activity {
     private final String[][] notes = {{"E2","A2","D3","G3","B3","E4"},{"D2","G2","D3","G3","B3","D4"},{"D2","A2","D3","F♯3","A3","D4"},{"E2","B2","E3","G♯3","B3","E4"},{"E2","A2","E3","A3","C♯4","E4"}};
     private final double[][] frequencies = {{82.41,110,146.83,196,246.94,329.63},{73.42,98,146.83,196,246.94,293.66},{73.42,110,146.83,185,220,293.66},{82.41,123.47,164.81,207.65,246.94,329.63},{82.41,110,164.81,220,277.18,329.63}};
     private TextView status, pitch, deviation, strings, updateStatus;
+    private TuningMeter meter;
     private volatile boolean listening;
     private volatile int tuning;
     private AudioRecord recorder;
@@ -44,7 +48,8 @@ public class MainActivity extends Activity {
             public void onItemSelected(android.widget.AdapterView<?> p, View v, int position, long id) { tuning = position; strings.setText("6 → 1     " + android.text.TextUtils.join("   ", notes[position])); }
             public void onNothingSelected(android.widget.AdapterView<?> p) { }
         });
-        pitch = text("—", 64, Color.WHITE); pitch.setGravity(Gravity.CENTER); pitch.setPadding(0,50,0,0); root.addView(pitch);
+        pitch = text("—", 42, Color.WHITE); pitch.setGravity(Gravity.CENTER); pitch.setPadding(0,30,0,0); root.addView(pitch);
+        meter = new TuningMeter(); root.addView(meter, new LinearLayout.LayoutParams(-1, (int)(155 * getResources().getDisplayMetrics().density)));
         deviation = text("", 24, 0xff50d6ad); deviation.setGravity(Gravity.CENTER); root.addView(deviation);
         status = text("Нажмите «Начать» и сыграйте одну открытую струну", 16, 0xffa5b4c5); status.setGravity(Gravity.CENTER); status.setPadding(0,20,0,25); root.addView(status);
         Button start = new Button(this); start.setText("Начать / остановить"); root.addView(start);
@@ -83,7 +88,8 @@ public class MainActivity extends Activity {
     private double detect(short[] data) {
         double mean = 0; for (short s : data) mean += s; mean /= data.length;
         double energy = 0; for (short s : data) { double x = s - mean; energy += x*x; }
-        if (Math.sqrt(energy/data.length) < 250) return 0;
+        // Keep quiet notes, while rejecting near-silence; periodicity below filters noise.
+        if (Math.sqrt(energy/data.length) < 35) return 0;
         // Normalized difference (YIN), using a threshold and parabolic interpolation.
         int maxLag = RATE / 65, minLag = RATE / 400; double[] cmnd = new double[maxLag+1]; double sum = 0;
         for (int lag=1; lag<=maxLag; lag++) {
@@ -91,21 +97,54 @@ public class MainActivity extends Activity {
             sum += diff; cmnd[lag] = sum == 0 ? 1 : diff * lag / sum;
         }
         int best = -1;
-        for (int lag=minLag; lag<maxLag; lag++) if (cmnd[lag] < 0.15) { while (lag+1<=maxLag && cmnd[lag+1] < cmnd[lag]) lag++; best=lag; break; }
+        for (int lag=minLag; lag<maxLag; lag++) if (cmnd[lag] < 0.20) { while (lag+1<=maxLag && cmnd[lag+1] < cmnd[lag]) lag++; best=lag; break; }
         if (best < 0) return 0;
         double refined = best;
         if (best > 1 && best < maxLag) { double a=cmnd[best-1], b=cmnd[best], c=cmnd[best+1], denom=a-2*b+c; if (Math.abs(denom)>1e-9) refined += 0.5*(a-c)/denom; }
         return RATE/refined;
     }
     private void showPitch(double hz) {
-        if (hz <= 0) { pitch.setText("—"); deviation.setText(""); status.setText("Слушаю… сыграйте одну струну"); return; }
+        if (hz <= 0) { pitch.setText("—"); pitch.setTextColor(Color.WHITE); meter.clear(); deviation.setText(""); status.setText("Слушаю… сыграйте одну струну"); return; }
         int mode=tuning, nearest=0; double best=Double.MAX_VALUE, cents=0;
         for (int i=0;i<6;i++) { double c=1200*Math.log(hz/frequencies[mode][i])/Math.log(2); if (Math.abs(c)<best) { best=Math.abs(c); cents=c; nearest=i; } }
-        pitch.setText(notes[mode][nearest]); deviation.setText(String.format(Locale.US, "%+.0f центов   ·   %.1f Гц", cents, hz));
+        pitch.setText("Струна " + (6 - nearest) + "  ·  " + notes[mode][nearest]);
+        pitch.setTextColor(Math.abs(cents)<=5 ? 0xff50d6ad : Color.WHITE); meter.setCents(cents); deviation.setText(String.format(Locale.US, "%+.0f центов   ·   %.1f Гц", cents, hz));
         deviation.setTextColor(Math.abs(cents)<=5 ? 0xff50d6ad : 0xffffc66d);
         status.setText(Math.abs(cents)<=5 ? "✓ Струна настроена" : cents < 0 ? "↑ Подтяните струну" : "↓ Ослабьте струну");
     }
-    private void stopListening() { listening=false; generation++; AudioRecord r=recorder; recorder=null; if (r != null) try { r.stop(); } catch (Exception ignored) {} pitch.setText("—"); deviation.setText(""); status.setText("Остановлено"); }
+    // The horizontal needle points left for flat notes and right for sharp notes.
+    private class TuningMeter extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private double cents;
+        private boolean hasSignal;
+        TuningMeter() { super(MainActivity.this); setContentDescription("Шкала настройки: ниже слева, выше справа"); }
+        void setCents(double value) { cents = value; hasSignal = true; invalidate(); }
+        void clear() { hasSignal = false; invalidate(); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float density = getResources().getDisplayMetrics().density;
+            float left = 26*density, right = getWidth()-26*density, center = getWidth()/2f;
+            float y = getHeight()*0.47f;
+            paint.setStrokeWidth(3*density); paint.setColor(0xff465668);
+            canvas.drawLine(left, y, right, y, paint);
+            for (int i=-5; i<=5; i++) {
+                float x=center+(right-left)*i/10f;
+                paint.setColor(i==0 ? 0xff50d6ad : 0xff78899b);
+                canvas.drawLine(x, y-((i==0 ? 12 : 6)*density), x, y+((i==0 ? 12 : 6)*density), paint);
+            }
+            paint.setTextSize(13*density); paint.setColor(0xffa5b4c5);
+            paint.setTextAlign(Paint.Align.LEFT); canvas.drawText("НИЖЕ", left, y+38*density, paint);
+            paint.setTextAlign(Paint.Align.RIGHT); canvas.drawText("ВЫШЕ", right, y+38*density, paint);
+            paint.setTextAlign(Paint.Align.CENTER); canvas.drawText("0", center, y+38*density, paint);
+            if (hasSignal) {
+                float x = center + (float)Math.max(-1, Math.min(1, cents/50.0))*(right-left)/2;
+                paint.setColor(Math.abs(cents)<=5 ? 0xff50d6ad : 0xffffc66d);
+                Path arrow = new Path(); arrow.moveTo(x, y-7*density); arrow.lineTo(x-9*density, y-25*density); arrow.lineTo(x+9*density, y-25*density); arrow.close(); canvas.drawPath(arrow, paint);
+                canvas.drawLine(x, y-25*density, x, y-39*density, paint);
+            }
+        }
+    }
+    private void stopListening() { listening=false; generation++; AudioRecord r=recorder; recorder=null; if (r != null) try { r.stop(); } catch (Exception ignored) {} pitch.setText("—"); pitch.setTextColor(Color.WHITE); meter.clear(); deviation.setText(""); status.setText("Остановлено"); }
     @Override protected void onPause() { super.onPause(); if (listening) stopListening(); }
     private void checkUpdate(boolean manual) {
         if (manual) updateStatus.setText("Проверяем GitHub…");
