@@ -2,6 +2,13 @@ package com.guitartuner;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.database.Cursor;
+import android.os.Build;
+import android.provider.Settings;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -35,6 +42,14 @@ public class MainActivity extends Activity {
     private volatile int tuning;
     private AudioRecord recorder;
     private volatile int generation;
+    private boolean receiverRegistered;
+    private boolean installPromptOpen;
+    private final BroadcastReceiver downloadReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+            if (id == getPreferences(MODE_PRIVATE).getLong("download_id", -1)) finishDownload();
+        }
+    };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -145,7 +160,67 @@ public class MainActivity extends Activity {
         }
     }
     private void stopListening() { listening=false; generation++; AudioRecord r=recorder; recorder=null; if (r != null) try { r.stop(); } catch (Exception ignored) {} pitch.setText("—"); pitch.setTextColor(Color.WHITE); meter.clear(); deviation.setText(""); status.setText("Остановлено"); }
-    @Override protected void onPause() { super.onPause(); if (listening) stopListening(); }
+    @Override protected void onResume() {
+        super.onResume();
+        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(downloadReceiver, filter, Context.RECEIVER_EXPORTED);
+        else registerReceiver(downloadReceiver, filter);
+        receiverRegistered = true;
+        finishDownload();
+    }
+    @Override protected void onPause() {
+        if (receiverRegistered) { unregisterReceiver(downloadReceiver); receiverRegistered = false; }
+        super.onPause(); if (listening) stopListening();
+    }
+    private void startDownload(String url, long version) {
+        try {
+            DownloadManager dm = (DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+            long previous = getPreferences(MODE_PRIVATE).getLong("download_id", -1);
+            if (previous != -1) dm.remove(previous);
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+            request.setTitle("Гитарный тюнер — сборка " + version);
+            request.setDescription("Загрузка обновления");
+            request.setMimeType("application/vnd.android.package-archive");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            long id = dm.enqueue(request);
+            getPreferences(MODE_PRIVATE).edit().putLong("download_id", id).apply();
+            updateStatus.setText("Загружается сборка " + version + "…");
+        } catch (Exception e) { updateStatus.setText("Не удалось запустить загрузку обновления."); }
+    }
+    private void finishDownload() {
+        if (installPromptOpen || isFinishing() || isDestroyed()) return;
+        long id = getPreferences(MODE_PRIVATE).getLong("download_id", -1);
+        if (id == -1) return;
+        DownloadManager dm = (DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+        try (Cursor cursor = dm.query(new DownloadManager.Query().setFilterById(id))) {
+            if (cursor == null || !cursor.moveToFirst()) { getPreferences(MODE_PRIVATE).edit().remove("download_id").apply(); return; }
+            int state = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            if (state == DownloadManager.STATUS_FAILED) {
+                getPreferences(MODE_PRIVATE).edit().remove("download_id").apply();
+                updateStatus.setText("Не удалось скачать обновление. Попробуйте ещё раз."); return;
+            }
+            if (state != DownloadManager.STATUS_SUCCESSFUL) return;
+            Uri apk = dm.getUriForDownloadedFile(id);
+            if (apk == null) { updateStatus.setText("Не удалось открыть загруженный APK."); return; }
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                installPromptOpen = true;
+                new AlertDialog.Builder(this).setTitle("Разрешение на установку")
+                    .setMessage("Чтобы установить обновление, разрешите установку приложений из этого источника в настройках Android.")
+                    .setPositiveButton("Настройки", (dialog, which) -> {
+                        installPromptOpen = false;
+                        try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); }
+                        catch (Exception e) { updateStatus.setText("Разрешите установку из этого источника в настройках Android."); }
+                    }).setNegativeButton("Позже", (dialog, which) -> { installPromptOpen = false; updateStatus.setText("Обновление скачано. Вернитесь в приложение для установки."); })
+                    .setOnCancelListener(dialog -> installPromptOpen = false).show();
+                return;
+            }
+            Intent install = new Intent(Intent.ACTION_VIEW).setDataAndType(apk, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(install);
+            getPreferences(MODE_PRIVATE).edit().remove("download_id").apply();
+            updateStatus.setText("Подтвердите установку обновления.");
+        } catch (Exception e) { updateStatus.setText("Не удалось открыть установщик обновления."); }
+    }
     private void checkUpdate(boolean manual) {
         if (manual) updateStatus.setText("Проверяем GitHub…");
         new Thread(() -> {
@@ -157,8 +232,26 @@ public class MainActivity extends Activity {
                 JSONObject release=new JSONObject(out.toString("UTF-8")); String tag=release.getString("tag_name");
                 if (!tag.matches("build-[0-9]+")) throw new Exception("Invalid tag");
                 long remote=Long.parseLong(tag.substring(6)); long local=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
-                String url=release.getString("html_url"); if (!url.startsWith("https://github.com/zigorminsk-debug/guitar-tuner/releases/tag/")) throw new Exception("Invalid URL");
-                runOnUiThread(() -> { if (isFinishing() || isDestroyed()) return; if (remote>local) { updateStatus.setText("Доступна сборка " + remote); new AlertDialog.Builder(this).setTitle("Доступно обновление").setMessage("Сборка " + remote + ". Откройте страницу релиза, скачайте APK и подтвердите установку.").setPositiveButton("Открыть GitHub", (d,w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)))).setNegativeButton("Позже", null).show(); } else if (manual) updateStatus.setText("Установлена последняя версия."); });
+                String expectedName = "guitar-tuner-build-" + remote + ".apk";
+                String expectedUrl = "https://github.com/zigorminsk-debug/guitar-tuner/releases/download/" + tag + "/" + expectedName;
+                org.json.JSONArray assets = release.getJSONArray("assets");
+                boolean found = false;
+                for (int i=0; i<assets.length(); i++) {
+                    JSONObject asset = assets.getJSONObject(i);
+                    if (expectedName.equals(asset.optString("name")) && expectedUrl.equals(asset.optString("browser_download_url"))) { found = true; break; }
+                }
+                if (!found) throw new Exception("Release APK not found");
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (remote>local) {
+                        if (getPreferences(MODE_PRIVATE).getLong("download_id", -1) != -1) { finishDownload(); return; }
+                        updateStatus.setText("Доступна сборка " + remote);
+                        new AlertDialog.Builder(this).setTitle("Доступно обновление")
+                            .setMessage("Скачать сборку " + remote + "? После загрузки подтвердите установку в Android.")
+                            .setPositiveButton("Скачать", (d,w) -> startDownload(expectedUrl, remote))
+                            .setNegativeButton("Позже", null).show();
+                    } else if (manual) updateStatus.setText("Установлена последняя версия.");
+                });
             } catch (Exception e) { if (manual) runOnUiThread(() -> updateStatus.setText("Не удалось проверить обновления. Проверьте интернет или попробуйте позже.")); } finally { if (conn != null) conn.disconnect(); }
         }).start();
     }
