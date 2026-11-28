@@ -59,14 +59,14 @@ public class SongActivity extends Activity {
         stopScrolling(); viewingLocalList=true; ++requestId; setup();
         Button back=button(selectedArtist == null ? "← Тюнер" : "← Исполнители"); back.setOnClickListener(v->{ if(selectedArtist!=null) { selectedArtist=null; showLocal(); } else finish(); }); root.addView(back);
         TextView title=text(selectedArtist == null ? "Исполнители" : selectedArtist,24); title.setTypeface(Typeface.SERIF,Typeface.BOLD); root.addView(title);
-        info=text("Источник: GitHub joshuan/chords. Файлы хранятся только на телефоне.",13); info.setTextColor(MUTED); root.addView(info);
+        info=text("Подборки с GitHub. Файлы хранятся только на телефоне.",13); info.setTextColor(MUTED); root.addView(info);
         Button download=button(importing ? "Импорт выполняется…" : "Скачать подборку песен"); download.setEnabled(!importing); root.addView(download);
         EditText search=new EditText(this); search.setSingleLine(); search.setTextColor(FG); search.setHintTextColor(MUTED); search.setHint("Поиск исполнителя или песни"); root.addView(search);
         ScrollView scroll=new ScrollView(this); list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); scroll.addView(list); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         refreshLocal(); renderList("");
         search.addTextChangedListener(new TextWatcher() { public void beforeTextChanged(CharSequence s,int a,int c,int b) {} public void onTextChanged(CharSequence s,int a,int b,int c) { renderList(s.toString()); } public void afterTextChanged(Editable e) {} });
         download.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Скачать подборку?")
-            .setMessage("Все доступные текстовые файлы из joshuan/chords будут сохранены в памяти приложения на этом телефоне. У источника не указана лицензия; используйте материалы с учётом прав правообладателей.")
+            .setMessage("Будут скачаны текстовые подборки joshuan/chords, SergeyE13/MySongs и AlexBagrov/Chords. Файлы сохраняются только на телефоне. У источников не указана лицензия; учитывайте права правообладателей.")
             .setPositiveButton("Скачать", (d,w) -> importSongs()).setNegativeButton("Отмена", null).show());
     }
     private void refreshLocal() {
@@ -79,17 +79,31 @@ public class SongActivity extends Activity {
         if (importing) return; importing=true; showLocal();
         info.setText("Скачиваем и сохраняем песни…");
         new Thread(() -> {
-            HttpURLConnection conn=null;
-            try {
-                conn=(HttpURLConnection)new URL("https://codeload.github.com/joshuan/chords/zip/refs/heads/master").openConnection();
-                conn.setConnectTimeout(15000); conn.setReadTimeout(30000);
-                if(conn.getResponseCode()!=200) throw new Exception("HTTP " + conn.getResponseCode());
-                int count; try(InputStream in=conn.getInputStream()) { count=ArchiveImporter.importZip(in,songFolder()); }
-                runOnUiThread(()->{ importing=false; if(viewingLocalList && !isFinishing() && !isDestroyed()) { showLocal(); info.setText("Сохранено файлов: " + count + ". Доступны без интернета."); } });
-            } catch(Exception e) { runOnUiThread(()->{ importing=false; if(viewingLocalList && !isFinishing() && !isDestroyed()) { showLocal(); info.setText("Импорт не завершён. Проверьте интернет и повторите. Уже сохранённые песни остались на телефоне."); } }); }
-            finally { if(conn!=null) conn.disconnect(); }
+            String[][] sources={
+                {"joshuan/chords", "https://codeload.github.com/joshuan/chords/zip/refs/heads/master", "", ""},
+                {"SergeyE13/MySongs", "https://codeload.github.com/SergeyE13/MySongs/zip/refs/heads/main", "songs", "MySongs"},
+                {"AlexBagrov/Chords", "https://codeload.github.com/AlexBagrov/Chords/zip/refs/heads/main", "songs", "Chords"}
+            };
+            int total=0; StringBuilder failed=new StringBuilder();
+            for(String[] source:sources) {
+                HttpURLConnection conn=null;
+                try {
+                    conn=(HttpURLConnection)new URL(source[1]).openConnection(); conn.setConnectTimeout(15000); conn.setReadTimeout(30000);
+                    if(conn.getResponseCode()!=200) throw new Exception("HTTP " + conn.getResponseCode());
+                    try(InputStream in=conn.getInputStream()) { total+=ArchiveImporter.importZip(in,songFolder(),source[2],source[3]); }
+                } catch(Exception e) { if(failed.length()>0) failed.append(", "); failed.append(source[0]); }
+                finally { if(conn!=null) conn.disconnect(); }
+            }
+            final int count=total; final String failures=failed.toString();
+            runOnUiThread(()->{
+                importing=false;
+                if(viewingLocalList && !isFinishing() && !isDestroyed()) {
+                    showLocal(); info.setText("Обработано файлов: " + count + ". " + (failures.isEmpty() ? "Доступны без интернета." : "Не удалось загрузить: " + failures + ". Повторите импорт."));
+                }
+            });
         }).start();
     }
+
     private static String readLocal(File file) throws Exception {
         try (InputStream in=new FileInputStream(file); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
             byte[] b=new byte[4096]; int n; while ((n=in.read(b))!=-1) { if(out.size()+n>1000000) throw new Exception("File too large"); out.write(b,0,n); }
@@ -148,7 +162,7 @@ public class SongActivity extends Activity {
             String normalized=source.replaceAll("\\(([A-H](?:#|b)?(?:m|maj|min|sus|dim|aug|add)?[0-9]*(?:/[A-H](?:#|b)?)?)\\)", "[$1]");
             String rendered=ChordPro.render(normalized);
             ChordCompletion.Result completed=ChordCompletion.complete(rendered);
-            runOnUiThread(()->{ if(request!=requestId || isFinishing() || isDestroyed()) return; currentSongText=completed.text; formatSong(); play.setEnabled(true); info.setText(completed.inferred ? "Некоторые аккорды повторены автоматически и могут отличаться. Прокрутка приблизительная." : "Личная копия · joshuan/chords. Прокрутка приблизительная."); });
+            runOnUiThread(()->{ if(request!=requestId || isFinishing() || isDestroyed()) return; currentSongText=completed.text; formatSong(); play.setEnabled(true); info.setText(completed.inferred ? "Некоторые аккорды повторены автоматически и могут отличаться. Прокрутка приблизительная." : "Личная копия из подборки. Прокрутка приблизительная."); });
         } catch(Exception e) { runOnUiThread(()->{ if(request==requestId && !isFinishing() && !isDestroyed()) info.setText("Не удалось загрузить песню."); }); } }).start();
     }
     private void formatSong() {
