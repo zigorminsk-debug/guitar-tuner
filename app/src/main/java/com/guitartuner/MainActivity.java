@@ -21,6 +21,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.WindowInsets;
 import android.graphics.Insets;
 import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.os.SystemClock;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.net.Uri;
@@ -52,6 +55,10 @@ public class MainActivity extends Activity {
     private int selectedString = -1;
     private AudioRecord recorder;
     private volatile int generation;
+    private ToneGenerator tone;
+    private int tunedFrames;
+    private boolean tunedBeepPlayed;
+    private int lastTunedString = -1;
     private boolean receiverRegistered;
     private boolean installPromptOpen;
     private final BroadcastReceiver downloadReceiver = new BroadcastReceiver() {
@@ -63,6 +70,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        try { tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 55); } catch (RuntimeException ignored) { tone = null; }
         getWindow().setStatusBarColor(BACKGROUND);
         getWindow().setNavigationBarColor(BACKGROUND);
         ScrollView scroll = new ScrollView(this);
@@ -95,7 +103,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams modeParams = new LinearLayout.LayoutParams(-1, -2); modeParams.topMargin = dp(7); root.addView(spinner, modeParams);
         strings = text("", 13, MUTED); strings.setGravity(Gravity.CENTER); strings.setPadding(0, dp(12), 0, 0); root.addView(strings);
         spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            public void onItemSelected(android.widget.AdapterView<?> p, View v, int position, long id) { tuning = position; strings.setText("6 → 1     " + android.text.TextUtils.join("   ", notes[position])); }
+            public void onItemSelected(android.widget.AdapterView<?> p, View v, int position, long id) { tuning = position; resetTunedSignal(); strings.setText("6 → 1     " + android.text.TextUtils.join("   ", notes[position])); }
             public void onNothingSelected(android.widget.AdapterView<?> p) { }
         });
         TextView stringModeLabel = text("ВЫБОР СТРУНЫ", 11, MUTED); stringModeLabel.setLetterSpacing(.12f); stringModeLabel.setPadding(0, dp(14), 0, dp(6)); root.addView(stringModeLabel);
@@ -109,7 +117,7 @@ public class MainActivity extends Activity {
         };
         stringSpinner.setAdapter(stringAdapter); root.addView(stringSpinner, new LinearLayout.LayoutParams(-1, -2));
         stringSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            public void onItemSelected(android.widget.AdapterView<?> p, View v, int position, long id) { selectedString = position - 1; }
+            public void onItemSelected(android.widget.AdapterView<?> p, View v, int position, long id) { selectedString = position - 1; resetTunedSignal(); }
             public void onNothingSelected(android.widget.AdapterView<?> p) { selectedString = -1; }
         });
         TextView hint = text("СЫГРАЙТЕ ОДНУ СТРУНУ", 11, MUTED); hint.setGravity(Gravity.CENTER); hint.setLetterSpacing(.12f); hint.setPadding(0, dp(28), 0, 0); root.addView(hint);
@@ -124,6 +132,10 @@ public class MainActivity extends Activity {
         start.setOnClickListener(v -> { if (listening) stopListening(); else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1); else startListening(); });
         Button update = new Button(this); update.setText("Проверить обновления"); update.setAllCaps(false); update.setTextColor(CREAM); update.setBackground(rounded(PANEL, 12, 0xff73583e));
         LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(-1, -2); update.setMinHeight(dp(48)); update.setPadding(dp(12), dp(10), dp(12), dp(10)); updateParams.topMargin = dp(10); root.addView(update, updateParams); update.setOnClickListener(v -> checkUpdate(true));
+        Button songs = new Button(this); songs.setText("Песенник с аккордами"); songs.setAllCaps(false); songs.setTextColor(CREAM); songs.setBackground(rounded(PANEL, 12, 0xff73583e));
+        songs.setMinHeight(dp(48)); songs.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams songParams = new LinearLayout.LayoutParams(-1, -2); songParams.topMargin = dp(10); root.addView(songs, songParams);
+        songs.setOnClickListener(v -> startActivity(new Intent(this, SongActivity.class)));
         updateStatus = text("", 13, MUTED); updateStatus.setGravity(Gravity.CENTER); root.addView(updateStatus);
         checkUpdate(false);
     }
@@ -146,37 +158,56 @@ public class MainActivity extends Activity {
     private void capture(AudioRecord r, int session) {
         short[] buffer = new short[N];
         PitchDetector detector = new PitchDetector(RATE);
+        double lastPitch = 0; long lastValidTime = 0;
         try {
             while (listening && generation == session) {
                 int filled = 0;
                 while (filled < N && listening && generation == session) { int n = r.read(buffer, filled, N-filled); if (n <= 0) break; filled += n; }
                 if (filled != N) break;
-                double hz = detector.process(buffer);
-                runOnUiThread(() -> { if (listening && generation == session) showPitch(hz); });
+                double measured = detector.process(buffer);
+                long now = SystemClock.elapsedRealtime();
+                if (measured > 0) { lastPitch = measured; lastValidTime = now; }
+                // A fading pluck can momentarily fall below the confidence gate.
+                final boolean fresh = measured > 0;
+                final double displayed = fresh ? measured : (lastPitch > 0 && now - lastValidTime < 3000 ? lastPitch : 0);
+                runOnUiThread(() -> { if (listening && generation == session) showPitch(displayed, fresh); });
             }
         } catch (Exception ignored) { } finally {
             try { r.stop(); } catch (Exception ignored) { } r.release();
             runOnUiThread(() -> { if (generation == session && listening) { listening = false; recorder = null; getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); start.setText("Начать настройку"); status.setText("Микрофон остановлен. Попробуйте ещё раз."); } });
         }
     }
-    private void showPitch(double hz) {
-        if (hz <= 0) { pitch.setText("—"); pitch.setTextColor(CREAM); stringLabel.setText("Нота и номер струны"); stringLabel.setTextColor(MUTED); meter.clear(); deviation.setText(""); status.setText("Слушаю… сыграйте одну струну"); return; }
+    private void resetTunedSignal() { tunedFrames = 0; tunedBeepPlayed = false; lastTunedString = -1; }
+    private void showPitch(double hz, boolean fresh) {
+        if (hz <= 0) { resetTunedSignal(); pitch.setText("—"); pitch.setTextColor(CREAM); stringLabel.setText("Нота и номер струны"); stringLabel.setTextColor(MUTED); meter.clear(); deviation.setText(""); status.setText("Слушаю… сыграйте одну струну"); return; }
         int mode=tuning, nearest=0; double best=Double.MAX_VALUE, cents=0;
         if (selectedString >= 0) {
             nearest = selectedString;
             cents = 1200 * Math.log(hz / frequencies[mode][nearest]) / Math.log(2);
             if (Math.abs(cents) > 600) {
-                pitch.setText("—"); pitch.setTextColor(CREAM); stringLabel.setText((6 - nearest) + "-я струна · " + notes[mode][nearest]);
+                resetTunedSignal(); pitch.setText("—"); pitch.setTextColor(CREAM); stringLabel.setText((6 - nearest) + "-я струна · " + notes[mode][nearest]);
                 stringLabel.setTextColor(MUTED); meter.clear(); deviation.setText("");
                 status.setText("Звук далеко от выбранной струны"); return;
             }
         } else {
             for (int i=0;i<6;i++) { double c=1200*Math.log(hz/frequencies[mode][i])/Math.log(2); if (Math.abs(c)<best) { best=Math.abs(c); cents=c; nearest=i; } }
         }
+        if (fresh) {
+            if (nearest != lastTunedString) { resetTunedSignal(); lastTunedString = nearest; }
+            if (Math.abs(cents) <= 5) {
+                if (++tunedFrames >= 3 && !tunedBeepPlayed) {
+                    tunedBeepPlayed = true;
+                    if (tone != null) try { tone.startTone(ToneGenerator.TONE_PROP_BEEP, 150); } catch (RuntimeException ignored) { }
+                }
+            } else {
+                tunedFrames = 0;
+                if (Math.abs(cents) > 12) tunedBeepPlayed = false;
+            }
+        } else { tunedFrames = 0; }
         pitch.setText(notes[mode][nearest]); stringLabel.setText((6 - nearest) + "-я струна · " + notes[mode][nearest]);
         pitch.setTextColor(Math.abs(cents)<=5 ? GREEN : AMBER); stringLabel.setTextColor(Math.abs(cents)<=5 ? GREEN : MUTED); meter.setCents(cents); deviation.setText(String.format(Locale.US, "%+.0f центов   ·   %.1f Гц", cents, hz));
         deviation.setTextColor(Math.abs(cents)<=5 ? GREEN : MUTED);
-        status.setText(Math.abs(cents)<=5 ? "✓ Струна настроена" : cents < 0 ? "↑ Подтяните струну" : "↓ Ослабьте струну");
+        status.setText(!fresh ? "Последнее измерение · струна затухает" : Math.abs(cents)<=5 ? "✓ Струна настроена" : cents < 0 ? "↑ Подтяните струну" : "↓ Ослабьте струну");
     }
     // The horizontal needle points left for flat notes and right for sharp notes.
     private class TuningMeter extends View {
@@ -210,7 +241,8 @@ public class MainActivity extends Activity {
             }
         }
     }
-    private void stopListening() { listening=false; getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); generation++; AudioRecord r=recorder; recorder=null; if (r != null) try { r.stop(); } catch (Exception ignored) {} start.setText("Начать настройку"); pitch.setText("—"); pitch.setTextColor(CREAM); stringLabel.setText("Нота и номер струны"); stringLabel.setTextColor(MUTED); meter.clear(); deviation.setText(""); status.setText("Остановлено"); }
+    private void stopListening() { resetTunedSignal(); listening=false; getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); generation++; AudioRecord r=recorder; recorder=null; if (r != null) try { r.stop(); } catch (Exception ignored) {} start.setText("Начать настройку"); pitch.setText("—"); pitch.setTextColor(CREAM); stringLabel.setText("Нота и номер струны"); stringLabel.setTextColor(MUTED); meter.clear(); deviation.setText(""); status.setText("Остановлено"); }
+    @Override protected void onDestroy() { if (tone != null) { tone.release(); tone = null; } super.onDestroy(); }
     @Override protected void onResume() {
         super.onResume();
         IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
