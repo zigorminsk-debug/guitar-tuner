@@ -48,6 +48,8 @@ public class MainActivity extends Activity {
     private TuningMeter meter;
     private volatile boolean listening;
     private volatile int tuning;
+    // -1 = automatic, otherwise index from low (6th) to high (1st).
+    private int selectedString = -1;
     private AudioRecord recorder;
     private volatile int generation;
     private boolean receiverRegistered;
@@ -96,6 +98,20 @@ public class MainActivity extends Activity {
             public void onItemSelected(android.widget.AdapterView<?> p, View v, int position, long id) { tuning = position; strings.setText("6 → 1     " + android.text.TextUtils.join("   ", notes[position])); }
             public void onNothingSelected(android.widget.AdapterView<?> p) { }
         });
+        TextView stringModeLabel = text("ВЫБОР СТРУНЫ", 11, MUTED); stringModeLabel.setLetterSpacing(.12f); stringModeLabel.setPadding(0, dp(14), 0, dp(6)); root.addView(stringModeLabel);
+        String[] choices = {"Автоматически", "6-я струна", "5-я струна", "4-я струна", "3-я струна", "2-я струна", "1-я струна"};
+        Spinner stringSpinner = new Spinner(this); stringSpinner.setBackground(rounded(PANEL, 12, 0xff73583e));
+        ArrayAdapter<String> stringAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, choices) {
+            @Override public View getView(int position, View convertView, android.view.ViewGroup parent) {
+                TextView v = text(choices[position] + "   ▾", 16, CREAM);
+                v.setGravity(Gravity.CENTER_VERTICAL); v.setPadding(dp(14), dp(10), dp(14), dp(10)); v.setMinHeight(dp(50)); return v;
+            }
+        };
+        stringSpinner.setAdapter(stringAdapter); root.addView(stringSpinner, new LinearLayout.LayoutParams(-1, -2));
+        stringSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(android.widget.AdapterView<?> p, View v, int position, long id) { selectedString = position - 1; }
+            public void onNothingSelected(android.widget.AdapterView<?> p) { selectedString = -1; }
+        });
         TextView hint = text("СЫГРАЙТЕ ОДНУ СТРУНУ", 11, MUTED); hint.setGravity(Gravity.CENTER); hint.setLetterSpacing(.12f); hint.setPadding(0, dp(28), 0, 0); root.addView(hint);
         pitch = text("—", 64, CREAM); pitch.setTypeface(Typeface.SERIF, Typeface.BOLD); pitch.setGravity(Gravity.CENTER); root.addView(pitch);
         stringLabel = text("Нота и номер струны", 14, MUTED); stringLabel.setGravity(Gravity.CENTER); root.addView(stringLabel);
@@ -129,12 +145,13 @@ public class MainActivity extends Activity {
     }
     private void capture(AudioRecord r, int session) {
         short[] buffer = new short[N];
+        PitchDetector detector = new PitchDetector(RATE);
         try {
             while (listening && generation == session) {
                 int filled = 0;
                 while (filled < N && listening && generation == session) { int n = r.read(buffer, filled, N-filled); if (n <= 0) break; filled += n; }
                 if (filled != N) break;
-                double hz = detect(buffer);
+                double hz = detector.process(buffer);
                 runOnUiThread(() -> { if (listening && generation == session) showPitch(hz); });
             }
         } catch (Exception ignored) { } finally {
@@ -142,28 +159,20 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { if (generation == session && listening) { listening = false; recorder = null; getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); start.setText("Начать настройку"); status.setText("Микрофон остановлен. Попробуйте ещё раз."); } });
         }
     }
-    private double detect(short[] data) {
-        double mean = 0; for (short s : data) mean += s; mean /= data.length;
-        double energy = 0; for (short s : data) { double x = s - mean; energy += x*x; }
-        // Keep quiet notes, while rejecting near-silence; periodicity below filters noise.
-        if (Math.sqrt(energy/data.length) < 35) return 0;
-        // Normalized difference (YIN), using a threshold and parabolic interpolation.
-        int maxLag = RATE / 65, minLag = RATE / 400; double[] cmnd = new double[maxLag+1]; double sum = 0;
-        for (int lag=1; lag<=maxLag; lag++) {
-            double diff=0; for (int i=0; i<N-maxLag; i++) { double d=data[i]-data[i+lag]; diff+=d*d; }
-            sum += diff; cmnd[lag] = sum == 0 ? 1 : diff * lag / sum;
-        }
-        int best = -1;
-        for (int lag=minLag; lag<maxLag; lag++) if (cmnd[lag] < 0.20) { while (lag+1<=maxLag && cmnd[lag+1] < cmnd[lag]) lag++; best=lag; break; }
-        if (best < 0) return 0;
-        double refined = best;
-        if (best > 1 && best < maxLag) { double a=cmnd[best-1], b=cmnd[best], c=cmnd[best+1], denom=a-2*b+c; if (Math.abs(denom)>1e-9) refined += 0.5*(a-c)/denom; }
-        return RATE/refined;
-    }
     private void showPitch(double hz) {
         if (hz <= 0) { pitch.setText("—"); pitch.setTextColor(CREAM); stringLabel.setText("Нота и номер струны"); stringLabel.setTextColor(MUTED); meter.clear(); deviation.setText(""); status.setText("Слушаю… сыграйте одну струну"); return; }
         int mode=tuning, nearest=0; double best=Double.MAX_VALUE, cents=0;
-        for (int i=0;i<6;i++) { double c=1200*Math.log(hz/frequencies[mode][i])/Math.log(2); if (Math.abs(c)<best) { best=Math.abs(c); cents=c; nearest=i; } }
+        if (selectedString >= 0) {
+            nearest = selectedString;
+            cents = 1200 * Math.log(hz / frequencies[mode][nearest]) / Math.log(2);
+            if (Math.abs(cents) > 600) {
+                pitch.setText("—"); pitch.setTextColor(CREAM); stringLabel.setText((6 - nearest) + "-я струна · " + notes[mode][nearest]);
+                stringLabel.setTextColor(MUTED); meter.clear(); deviation.setText("");
+                status.setText("Звук далеко от выбранной струны"); return;
+            }
+        } else {
+            for (int i=0;i<6;i++) { double c=1200*Math.log(hz/frequencies[mode][i])/Math.log(2); if (Math.abs(c)<best) { best=Math.abs(c); cents=c; nearest=i; } }
+        }
         pitch.setText(notes[mode][nearest]); stringLabel.setText((6 - nearest) + "-я струна · " + notes[mode][nearest]);
         pitch.setTextColor(Math.abs(cents)<=5 ? GREEN : AMBER); stringLabel.setTextColor(Math.abs(cents)<=5 ? GREEN : MUTED); meter.setCents(cents); deviation.setText(String.format(Locale.US, "%+.0f центов   ·   %.1f Гц", cents, hz));
         deviation.setTextColor(Math.abs(cents)<=5 ? GREEN : MUTED);
