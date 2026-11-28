@@ -27,6 +27,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.List;
 
 /** Local songbook; scrolling speed is an adjustable approximation. */
 public class SongActivity extends Activity {
@@ -39,7 +42,7 @@ public class SongActivity extends Activity {
     private Button play;
     private int bpm=100, beatsPerLine=8, requestId;
     private boolean scrolling, importing, viewingLocalList;
-    private String currentSongText;
+    private String currentSongText, selectedArtist;
     private long lastTick;
     private double scrollPosition;
     private int dp(float x) { return (int)(x*getResources().getDisplayMetrics().density+.5f); }
@@ -54,8 +57,8 @@ public class SongActivity extends Activity {
     private File songFolder() { return new File(getFilesDir(), "personal-songs"); }
     private void showLocal() {
         stopScrolling(); viewingLocalList=true; ++requestId; setup();
-        Button back=button("← Тюнер"); back.setOnClickListener(v->finish()); root.addView(back);
-        TextView title=text("Песни на телефоне",24); title.setTypeface(Typeface.SERIF,Typeface.BOLD); root.addView(title);
+        Button back=button(selectedArtist == null ? "← Тюнер" : "← Исполнители"); back.setOnClickListener(v->{ if(selectedArtist!=null) { selectedArtist=null; showLocal(); } else finish(); }); root.addView(back);
+        TextView title=text(selectedArtist == null ? "Исполнители" : selectedArtist,24); title.setTypeface(Typeface.SERIF,Typeface.BOLD); root.addView(title);
         info=text("Источник: GitHub joshuan/chords. Файлы хранятся только на телефоне.",13); info.setTextColor(MUTED); root.addView(info);
         Button download=button(importing ? "Импорт выполняется…" : "Скачать подборку песен"); download.setEnabled(!importing); root.addView(download);
         EditText search=new EditText(this); search.setSingleLine(); search.setTextColor(FG); search.setHintTextColor(MUTED); search.setHint("Поиск исполнителя или песни"); root.addView(search);
@@ -95,12 +98,34 @@ public class SongActivity extends Activity {
             catch(CharacterCodingException badUtf8) { return new String(bytes,"windows-1251"); }
         }
     }
+    private static String artistOf(String name) {
+        int split=name.indexOf(" - "); if(split<0) split=name.indexOf(" — ");
+        return split>0 ? name.substring(0,split).trim() : "Другие песни";
+    }
+    private static String titleOf(String name) {
+        int split=name.indexOf(" - "); if(split<0) split=name.indexOf(" — ");
+        return split>0 ? name.substring(split+3).trim() : name;
+    }
     private void renderList(String query) {
         list.removeAllViews(); String q=query.trim().toLowerCase(Locale.ROOT); int count=0;
-        for (int i=0;i<names.size();i++) if (names.get(i).toLowerCase(Locale.ROOT).contains(q)) {
-            final int index=i; Button b=button(names.get(i)); b.setOnClickListener(v->openSong(index)); list.addView(b); count++;
+        Map<String,List<Integer>> groups=new LinkedHashMap<>();
+        for(int i=0;i<names.size();i++) {
+            String name=names.get(i), artist=artistOf(name);
+            if(!name.toLowerCase(Locale.ROOT).contains(q) || (selectedArtist!=null && !selectedArtist.equals(artist))) continue;
+            if(!groups.containsKey(artist)) groups.put(artist,new ArrayList<>());
+            groups.get(artist).add(i);
         }
-        if (count==0) list.addView(text(names.isEmpty() ? "Пока нет сохранённых песен. Нажмите «Скачать подборку песен»." : "Песни не найдены",16));
+        if(selectedArtist==null) {
+            for(Map.Entry<String,List<Integer>> entry:groups.entrySet()) {
+                String artist=entry.getKey(); Button b=button(artist + "  ·  " + entry.getValue().size());
+                b.setOnClickListener(v->{ selectedArtist=artist; showLocal(); }); list.addView(b); count++;
+            }
+        } else {
+            for(List<Integer> indexes:groups.values()) for(int index:indexes) {
+                Button b=button(titleOf(names.get(index))); b.setOnClickListener(v->openSong(index)); list.addView(b); count++;
+            }
+        }
+        if(count==0) list.addView(text(names.isEmpty() ? "Пока нет сохранённых песен. Нажмите «Скачать подборку песен»." : "Песни не найдены",16));
     }
     private void openSong(int index) {
         viewingLocalList=false; int request=++requestId; String name=names.get(index), url=urls.get(index); currentSongText=null; setup();
@@ -122,7 +147,8 @@ public class SongActivity extends Activity {
             // Convert inline chord markers without modifying the imported file.
             String normalized=source.replaceAll("\\(([A-H](?:#|b)?(?:m|maj|min|sus|dim|aug|add)?[0-9]*(?:/[A-H](?:#|b)?)?)\\)", "[$1]");
             String rendered=ChordPro.render(normalized);
-            runOnUiThread(()->{ if(request!=requestId || isFinishing() || isDestroyed()) return; currentSongText=rendered; formatSong(); play.setEnabled(true); info.setText("Личная копия · joshuan/chords. Прокрутка приблизительная."); });
+            ChordCompletion.Result completed=ChordCompletion.complete(rendered);
+            runOnUiThread(()->{ if(request!=requestId || isFinishing() || isDestroyed()) return; currentSongText=completed.text; formatSong(); play.setEnabled(true); info.setText(completed.inferred ? "Некоторые аккорды повторены автоматически и могут отличаться. Прокрутка приблизительная." : "Личная копия · joshuan/chords. Прокрутка приблизительная."); });
         } catch(Exception e) { runOnUiThread(()->{ if(request==requestId && !isFinishing() && !isDestroyed()) info.setText("Не удалось загрузить песню."); }); } }).start();
     }
     private void formatSong() {
@@ -147,5 +173,5 @@ public class SongActivity extends Activity {
     private void startScrolling() { scrolling=true; scrollPosition=songScroll.getScrollY(); lastTick=SystemClock.uptimeMillis(); play.setText("❚❚ Пауза"); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); handler.post(tick); }
     private void stopScrolling() { scrolling=false; handler.removeCallbacks(tick); if(play!=null) play.setText("▶ Прокрутка"); getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
     @Override protected void onPause() { stopScrolling(); super.onPause(); }
-    @Override public void onBackPressed() { if(songScroll!=null && root.indexOfChild(songScroll)>=0) { songScroll=null; showLocal(); } else super.onBackPressed(); }
+    @Override public void onBackPressed() { if(songScroll!=null && root.indexOfChild(songScroll)>=0) { songScroll=null; showLocal(); } else if(selectedArtist!=null) { selectedArtist=null; showLocal(); } else super.onBackPressed(); }
 }
