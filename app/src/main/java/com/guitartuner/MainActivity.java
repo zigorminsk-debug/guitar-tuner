@@ -23,6 +23,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.*;
 import org.json.JSONObject;
 import java.net.HttpURLConnection;
@@ -81,7 +82,7 @@ public class MainActivity extends Activity {
         try {
             AudioRecord r = new AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, N * 4));
             if (r.getState() != AudioRecord.STATE_INITIALIZED) { r.release(); status.setText("Не удалось открыть микрофон."); return; }
-            r.startRecording(); recorder = r; listening = true; int session = ++generation; status.setText("Слушаю… сыграйте одну струну");
+            r.startRecording(); recorder = r; listening = true; getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); int session = ++generation; status.setText("Слушаю… сыграйте одну струну");
             new Thread(() -> capture(r, session)).start();
         } catch (Exception e) { status.setText("Не удалось запустить микрофон."); }
     }
@@ -97,7 +98,7 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) { } finally {
             try { r.stop(); } catch (Exception ignored) { } r.release();
-            runOnUiThread(() -> { if (generation == session && listening) { listening = false; recorder = null; status.setText("Микрофон остановлен. Попробуйте ещё раз."); } });
+            runOnUiThread(() -> { if (generation == session && listening) { listening = false; recorder = null; getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); status.setText("Микрофон остановлен. Попробуйте ещё раз."); } });
         }
     }
     private double detect(short[] data) {
@@ -159,7 +160,7 @@ public class MainActivity extends Activity {
             }
         }
     }
-    private void stopListening() { listening=false; generation++; AudioRecord r=recorder; recorder=null; if (r != null) try { r.stop(); } catch (Exception ignored) {} pitch.setText("—"); pitch.setTextColor(Color.WHITE); meter.clear(); deviation.setText(""); status.setText("Остановлено"); }
+    private void stopListening() { listening=false; getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); generation++; AudioRecord r=recorder; recorder=null; if (r != null) try { r.stop(); } catch (Exception ignored) {} pitch.setText("—"); pitch.setTextColor(Color.WHITE); meter.clear(); deviation.setText(""); status.setText("Остановлено"); }
     @Override protected void onResume() {
         super.onResume();
         IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
