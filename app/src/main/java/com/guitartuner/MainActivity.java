@@ -39,6 +39,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final int RATE = 44100, N = 4096;
     private final String[] tunings = {"Классический (E A D G B E)", "Open G (D G D G B D)", "Open D (D A D F♯ A D)", "Open E (E B E G♯ B E)", "Open A (E A E A C♯ E)"};
+    private final String[] shortTunings = {"Классический", "Open G", "Open D", "Open E", "Open A"};
     private final String[][] notes = {{"E2","A2","D3","G3","B3","E4"},{"D2","G2","D3","G3","B3","D4"},{"D2","A2","D3","F♯3","A3","D4"},{"E2","B2","E3","G♯3","B3","E4"},{"E2","A2","E3","A3","C♯4","E4"}};
     private final double[][] frequencies = {{82.41,110,146.83,196,246.94,329.63},{73.42,98,146.83,196,246.94,293.66},{73.42,110,146.83,185,220,293.66},{82.41,123.47,164.81,207.65,246.94,329.63},{82.41,110,164.81,220,277.18,329.63}};
     private static final int BACKGROUND = 0xff251e1a, PANEL = 0xff382c24, CREAM = 0xfff6eddf, MUTED = 0xffc3ad98, AMBER = 0xffe3ad6c, GREEN = 0xff76d8a5;
@@ -82,8 +83,10 @@ public class MainActivity extends Activity {
         Spinner spinner = new Spinner(this); spinner.setBackground(rounded(PANEL, 12, 0xff73583e));
         ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, tunings) {
             @Override public View getView(int position, View convertView, android.view.ViewGroup parent) {
-                TextView v = (TextView) super.getView(position, convertView, parent);
-                v.setTextColor(CREAM); v.setTextSize(15); v.setPadding(dp(14), dp(14), dp(14), dp(14)); return v;
+                TextView v = new TextView(MainActivity.this);
+                v.setText(shortTunings[position] + "   ▾"); v.setTextColor(CREAM); v.setTextSize(16);
+                v.setGravity(Gravity.CENTER_VERTICAL); v.setPadding(dp(14), dp(10), dp(14), dp(10));
+                v.setMinHeight(dp(56)); return v;
             }
         };
         spinner.setAdapter(adapter);
@@ -100,10 +103,11 @@ public class MainActivity extends Activity {
         deviation = text("", 16, MUTED); deviation.setGravity(Gravity.CENTER); root.addView(deviation);
         status = text("Нажмите «Начать настройку»", 15, MUTED); status.setGravity(Gravity.CENTER); status.setPadding(0, dp(12), 0, dp(18)); root.addView(status);
         start = new Button(this); start.setText("Начать настройку"); start.setAllCaps(false); start.setTextSize(16); start.setTextColor(BACKGROUND); start.setTypeface(null, Typeface.BOLD); start.setBackground(rounded(AMBER, 12, AMBER));
-        root.addView(start, new LinearLayout.LayoutParams(-1, dp(52)));
+        start.setMinHeight(dp(52)); start.setPadding(dp(12), dp(10), dp(12), dp(10));
+        root.addView(start, new LinearLayout.LayoutParams(-1, -2));
         start.setOnClickListener(v -> { if (listening) stopListening(); else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1); else startListening(); });
         Button update = new Button(this); update.setText("Проверить обновления"); update.setAllCaps(false); update.setTextColor(CREAM); update.setBackground(rounded(PANEL, 12, 0xff73583e));
-        LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(-1, dp(48)); updateParams.topMargin = dp(10); root.addView(update, updateParams); update.setOnClickListener(v -> checkUpdate(true));
+        LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(-1, -2); update.setMinHeight(dp(48)); update.setPadding(dp(12), dp(10), dp(12), dp(10)); updateParams.topMargin = dp(10); root.addView(update, updateParams); update.setOnClickListener(v -> checkUpdate(true));
         updateStatus = text("", 13, MUTED); updateStatus.setGravity(Gravity.CENTER); root.addView(updateStatus);
         checkUpdate(false);
     }
