@@ -46,7 +46,7 @@
 
 | Песня | Аккорды | Источник |
 | --- | --- | --- |
-| Отход на север | см. источник | [pesni.ru](https://pesni.ru/playlists/10-russkii-rok-akkordy-lucsix-pesen) |
+| Отход на север | Gm – C – A (баррэ); на странице: капо 5 лад → Dm, G, E | [pesni.ru](https://pesni.ru/ru/3203-nautilus-pompilius/22659-otxod-na-sever) |
 | Крылья | см. источник | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
 
 ## Ария
@@ -83,8 +83,168 @@
 | Машина времени | Однажды мир прогнётся под нас | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
 | Король и Шут | Кукла колдуна | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
 | Сектор Газа | Демобилизация | [chorder.ru](https://chorder.ru/categories/russkij-rok) |
-| Чайф | Пусть тебе приснится | [pesni.ru](https://pesni.ru/playlists/10-russkii-rok-akkordy-lucsix-pesen) |
+| Чайф | Пусть тебе приснится | A – E – A – D – A – E – F#m – D (куплет и припев, повтор) — [pesni.ru](https://pesni.ru/ru/169-caif/31996-pust-tebe-ppisnitsia) |
 | Звери | Дожди-пистолеты | [pesni.ru](https://pesni.ru/playlists/10-russkii-rok-akkordy-lucsix-pesen) |
+
+## Ещё песни из подборки pesni.ru
+
+Источник: [pesni.ru](https://pesni.ru/playlists/10-russkii-rok-akkordy-lucsix-pesen) (79 песен). Аккорды открываются по ссылке на странице песни; здесь они не переписаны, потому что на странице они разбиты по строкам и не проверены. Дубли с таблицами выше не повторяются.
+
+### Наутилус Помпилиус (Вячеслав Бутусов)
+
+| Песня | Аккорды |
+| --- | --- |
+| Рок-н-ролл мёртв | [страница песни](https://pesni.ru/ru/3203-nautilus-pompilius/878902-rok-n-roll-mertv-878902) |
+
+### Чайф
+
+| Песня | Аккорды |
+| --- | --- |
+| Белая ворона | [страница песни](https://pesni.ru/ru/169-caif/1515061-belaya-vorona) |
+| Соня любит Петю | [страница песни](https://pesni.ru/ru/169-caif/32019-sonia-liubit-petiu) |
+| Это религия | [страница песни](https://pesni.ru/ru/169-caif/32059-eto-religiia) |
+| Не проспать бы (кончается век) | [страница песни](https://pesni.ru/ru/169-caif/2519-ne-prospat-by-koncaetsia-vek) |
+| Бэсса ме мучо | [страница песни](https://pesni.ru/ru/169-caif/31812-bessa-me-muco) |
+
+### Аквариум (Борис Гребенщиков)
+
+| Песня | Аккорды |
+| --- | --- |
+| Пока не начался джаз | [страница песни](https://pesni.ru/ru/114-akvarium/1512014-poka-ne-nachalsya-dzhaz) |
+| Ей не нравится то, что принимаю я | [страница песни](https://pesni.ru/ru/114-akvarium/1511759-ei-ne-nravitsia-to-cto-prinimaiu-ia) |
+| Самый быстрый самолёт | [страница песни](https://pesni.ru/ru/114-akvarium/33264-samyi-bystryi-samolet-2) |
+| Сны | [страница песни](https://pesni.ru/ru/114-akvarium/1512082-sny-4) |
+| Звёздочка | [страница песни](https://pesni.ru/ru/114-akvarium/1511779-zvyozdochka-1) |
+| Я не хотел бы быть тобой в тот день | [страница песни](https://pesni.ru/ru/114-akvarium/1512181-ia-ne-xotel-by-byt-toboi-v-tot-den-1) |
+| Death of King Arthur | [страница песни](https://pesni.ru/ru/114-akvarium/1511574-death-of-king-arthur) |
+
+### Сплин
+
+| Песня | Аккорды |
+| --- | --- |
+| Сказка | [страница песни](https://pesni.ru/ru/274-splin/1510580-skazka-3) |
+| Нефть | [страница песни](https://pesni.ru/ru/274-splin/1510509-neft-2) |
+| Подводная лодка | [страница песни](https://pesni.ru/ru/274-splin/31187-podvodnaia-lodka) |
+| Достань гранату | [страница песни](https://pesni.ru/ru/274-splin/1510425-dostan-granatu-1) |
+| Самый первый снег (Три цвета) | [страница песни](https://pesni.ru/ru/274-splin/31212-samyi-pervyi-sneg-tri-cveta) |
+| Лестница | [страница песни](https://pesni.ru/ru/274-splin/1510466-lestnitsa) |
+| Чердак | [страница песни](https://pesni.ru/ru/274-splin/1510623-cherdak) |
+| Кое-что ещё | [страница песни](https://pesni.ru/ru/274-splin/1510452-koe-chto-esche) |
+| Летела жизнь | [страница песни](https://pesni.ru/ru/274-splin/707705-letela-zizn) |
+| Время назад | [страница песни](https://pesni.ru/ru/274-splin/1510387-vremya-nazad) |
+| Увертюра | [страница песни](https://pesni.ru/ru/274-splin/1510611-uvertyra) |
+
+### Пикник
+
+| Песня | Аккорды |
+| --- | --- |
+| Королевство кривых | [страница песни](https://pesni.ru/ru/157-piknik/1513229-korolevstvo-krivih) |
+| Пить электричество | [страница песни](https://pesni.ru/ru/157-piknik/29354-pit-elektricestvo) |
+| И летает голова то вверх то вниз | [страница песни](https://pesni.ru/ru/157-piknik/1513173-i-letaet-golova-to-vverh-to-vniz) |
+
+### ДДТ (Юрий Шевчук)
+
+| Песня | Аккорды |
+| --- | --- |
+| Тише, тише | [страница песни](https://pesni.ru/ru/103-ddt/1512508-tishe-tishe) |
+| Революция | [страница песни](https://pesni.ru/ru/103-ddt/2758-revoliuciia) |
+| Одноразовая жизнь | [страница песни](https://pesni.ru/ru/103-ddt/36553-odnorazovaia-zizn) |
+| Время начала рок-н-ролла ушло (Styx) | [страница песни](https://pesni.ru/ru/103-ddt/2748-vpemia-hacala-rok-h-rolla-uslo-styx) |
+| Не пинайте дохлую собаку | [страница песни](https://pesni.ru/ru/103-ddt/1512378-ne-pinayte-dohluy-sobaku) |
+| Песня о людях героических профессий | [страница песни](https://pesni.ru/ru/103-ddt/1512418-pesnya-o-lydyah-geroicheskih-professiy) |
+| Белый дом | [страница песни](https://pesni.ru/ru/103-ddt/1512210-belyi-dom) |
+| Забери ехту ночь | [страница песни](https://pesni.ru/ru/103-ddt/1512300-zaberi-ehtu-noch) |
+| Гимн | [страница песни](https://pesni.ru/ru/103-ddt/1512258-gimn-1) |
+| Питер | [страница песни](https://pesni.ru/ru/103-ddt/1512421-piter-1) |
+| 2020 | [страница песни](https://pesni.ru/ru/103-ddt/1512191-2020) |
+| Подарок | [страница песни](https://pesni.ru/ru/103-ddt/1512425-podarok-1) |
+
+### Король и Шут
+
+| Песня | Аккорды |
+| --- | --- |
+| На краі апошняя арыйа тода (на белорусском) | [страница песни](https://pesni.ru/ru/275-korol-i-sut/1511325-na-krai-aposhnyaya-aryya-toda-na-krayu-poslednyaya-ariya-toda-na-belorusskom) |
+| Месть Гарри | [страница песни](https://pesni.ru/ru/275-korol-i-sut/38352-mest-garri) |
+| Лесник (на белорусском) | [страница песни](https://pesni.ru/ru/275-korol-i-sut/1511259-lesnik-lesnik-na-belorusskom) |
+| Кукольный театр | [страница песни](https://pesni.ru/ru/275-korol-i-sut/38297-kukolnyi-teatr) |
+
+### Ария
+
+| Песня | Аккорды |
+| --- | --- |
+| Смотри | [страница песни](https://pesni.ru/ru/3485-ariia/25646-smotri) |
+| Путь наверх | [страница песни](https://pesni.ru/ru/3485-ariia/25627-put-naverx) |
+
+### Пилот
+
+| Песня | Аккорды |
+| --- | --- |
+| Гуру | [страница песни](https://pesni.ru/ru/131-pilot/29424-guru-131) |
+| Время | [страница песни](https://pesni.ru/ru/131-pilot/1514755-vremya-5) |
+| Двор | [страница песни](https://pesni.ru/ru/131-pilot/1514801-dvor-1) |
+| Королевство шлюх | [страница песни](https://pesni.ru/ru/131-pilot/1514921-korolevstvo-shlyuh) |
+
+### Алиса (Константин Кинчев)
+
+| Песня | Аккорды |
+| --- | --- |
+| Душа | [страница песни](https://pesni.ru/ru/188-alisa/33488-dusa-188) |
+| Дурак и солнце | [страница песни](https://pesni.ru/ru/188-alisa/33487-durak-i-solnce) |
+
+### Крематорий
+
+| Песня | Аккорды |
+| --- | --- |
+| Танец маленьких свиней | [страница песни](https://pesni.ru/ru/207-krematorii/1515946-tanec-malenkih-svinei) |
+| Лепрозорий | [страница песни](https://pesni.ru/ru/207-krematorii/1515761-leprozoriy) |
+| Моя крепость | [страница песни](https://pesni.ru/ru/207-krematorii/1515800-moia-krepost) |
+| Пророк на карусели | [страница песни](https://pesni.ru/ru/207-krematorii/1515880-prorok-na-karuseli) |
+| Кондратий | [страница песни](https://pesni.ru/ru/207-krematorii/728576-kondratii) |
+| Адольф | [страница песни](https://pesni.ru/ru/207-krematorii/1515563-adolf-1) |
+| Я тихо и скромно | [страница песни](https://pesni.ru/ru/207-krematorii/1516019-ya-tiho-i-skromno) |
+| Яд | [страница песни](https://pesni.ru/ru/207-krematorii/1516022-yad) |
+| Грета Гарбо | [страница песни](https://pesni.ru/ru/207-krematorii/1515657-greta-garbo-1) |
+| Призрак Пиноккио | [страница песни](https://pesni.ru/ru/207-krematorii/1515874-prizrak-pinnokio) |
+
+### Гражданская оборона (Егор Летов)
+
+| Песня | Аккорды |
+| --- | --- |
+| Один день Ивана Денисовича | [страница песни](https://pesni.ru/ru/130-grazdanskaia-oborona/35944-odin-den-ivana-denisovica) |
+| Солженицын писал о совсем другом | [страница песни](https://pesni.ru/ru/130-grazdanskaia-oborona/36148-solzenicin-pisal-o-sovsem-drugom-130) |
+| Я плюю на ваши дела | [страница песни](https://pesni.ru/ru/130-grazdanskaia-oborona/35610-ia-pliuiu-na-vasi-dela) |
+
+### Люмен
+
+| Песня | Аккорды |
+| --- | --- |
+| Моё время | [страница песни](https://pesni.ru/ru/11951-liumen/1515624-moe-vremya) |
+| Zubi | [страница песни](https://pesni.ru/ru/11951-liumen/1515588-zubi) |
+
+### Би-2
+
+| Песня | Аккорды |
+| --- | --- |
+| Лётчик | [страница песни](https://pesni.ru/ru/37-bi-2/1513678-lyotchik) |
+
+### Кино (Виктор Цой)
+
+| Песня | Аккорды |
+| --- | --- |
+| Невеселая песня | [страница песни](https://pesni.ru/ru/121-kino/37733-neveselaia-pesnia) |
+
+### Браво
+
+| Песня | Аккорды |
+| --- | --- |
+| Девочка 16 лет | [страница песни](https://pesni.ru/ru/197-bravo/1515347-devchonka-16-ti-let) |
+
+### Агата Кристи
+
+| Песня | Аккорды |
+| --- | --- |
+| Любовь идёт на дело | [страница песни](https://pesni.ru/ru/88-agata-kristi/32614-liubov-idet-na-delo) |
+| Шпала | [страница песни](https://pesni.ru/ru/88-agata-kristi/32729-spala) |
 
 ## Источники
 
