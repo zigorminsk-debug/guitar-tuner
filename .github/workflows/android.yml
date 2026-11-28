@@ -24,31 +24,19 @@ jobs:
         with:
           name: guitar-tuner-debug-${{ github.run_number }}
           path: app/build/outputs/apk/debug/*.apk
-      - name: Restore signing key
-        id: signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo 'Signing secrets missing: debug artifact only; release not published.'
-            echo 'ready=false' >> "$GITHUB_OUTPUT"
-          else
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
-            echo 'ready=true' >> "$GITHUB_OUTPUT"
-          fi
+      # This key is deliberately public at the repository owner's request.
       - name: Build signed release
-        if: steps.signing.outputs.ready == 'true'
         env:
-          KEYSTORE_PATH: ${{ runner.temp }}/release.p12
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PATH: ${{ github.workspace }}/signing/release.p12
+          KEYSTORE_PASSWORD: guitar-tuner-public
+          KEY_ALIAS: guitar-tuner
+          KEY_PASSWORD: guitar-tuner-public
         run: gradle --no-daemon assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guitar-tuner-release-${{ github.run_number }}
+          path: app/build/outputs/apk/release/*.apk
       - name: Publish release
-        if: steps.signing.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
