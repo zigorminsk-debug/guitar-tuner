@@ -1,0 +1,126 @@
+package com.guitartuner;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.*;
+import org.json.JSONObject;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.Locale;
+
+public class MainActivity extends Activity {
+    private static final int RATE = 44100, N = 4096;
+    private final String[] tunings = {"Классический (E A D G B E)", "Open G (D G D G B D)", "Open D (D A D F♯ A D)", "Open E (E B E G♯ B E)", "Open A (E A E A C♯ E)"};
+    private final String[][] notes = {{"E2","A2","D3","G3","B3","E4"},{"D2","G2","D3","G3","B3","D4"},{"D2","A2","D3","F♯3","A3","D4"},{"E2","B2","E3","G♯3","B3","E4"},{"E2","A2","E3","A3","C♯4","E4"}};
+    private final double[][] frequencies = {{82.41,110,146.83,196,246.94,329.63},{73.42,98,146.83,196,246.94,293.66},{73.42,110,146.83,185,220,293.66},{82.41,123.47,164.81,207.65,246.94,329.63},{82.41,110,164.81,220,277.18,329.63}};
+    private TextView status, pitch, deviation, strings, updateStatus;
+    private volatile boolean listening;
+    private volatile int tuning;
+    private AudioRecord recorder;
+    private volatile int generation;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(32,40,32,32); root.setBackgroundColor(Color.rgb(15,22,34));
+        ScrollView scroll = new ScrollView(this); scroll.addView(root); setContentView(scroll);
+        TextView title = text("GUITAR TUNER", 25, Color.WHITE); title.setGravity(Gravity.CENTER); root.addView(title);
+        TextView sub = text("Шестиструнная гитара", 14, 0xffa5b4c5); sub.setGravity(Gravity.CENTER); root.addView(sub);
+        Spinner spinner = new Spinner(this); spinner.setBackgroundColor(Color.WHITE); ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, tunings); spinner.setAdapter(adapter); root.addView(spinner);
+        strings = text("", 17, 0xffa5b4c5); strings.setGravity(Gravity.CENTER); root.addView(strings);
+        spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(android.widget.AdapterView<?> p, View v, int position, long id) { tuning = position; strings.setText("6 → 1     " + android.text.TextUtils.join("   ", notes[position])); }
+            public void onNothingSelected(android.widget.AdapterView<?> p) { }
+        });
+        pitch = text("—", 64, Color.WHITE); pitch.setGravity(Gravity.CENTER); pitch.setPadding(0,50,0,0); root.addView(pitch);
+        deviation = text("", 24, 0xff50d6ad); deviation.setGravity(Gravity.CENTER); root.addView(deviation);
+        status = text("Нажмите «Начать» и сыграйте одну открытую струну", 16, 0xffa5b4c5); status.setGravity(Gravity.CENTER); status.setPadding(0,20,0,25); root.addView(status);
+        Button start = new Button(this); start.setText("Начать / остановить"); root.addView(start);
+        start.setOnClickListener(v -> { if (listening) stopListening(); else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1); else startListening(); });
+        Button update = new Button(this); update.setText("Проверить обновления"); root.addView(update); update.setOnClickListener(v -> checkUpdate(true));
+        updateStatus = text("", 13, 0xffa5b4c5); updateStatus.setGravity(Gravity.CENTER); root.addView(updateStatus);
+        checkUpdate(false);
+    }
+    private TextView text(String value, int size, int color) { TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color); return t; }
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) { super.onRequestPermissionsResult(request, permissions, results); if (request == 1) { if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startListening(); else status.setText("Для настройки нужен доступ к микрофону."); } }
+    private void startListening() {
+        int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        if (min <= 0) { status.setText("Микрофон недоступен."); return; }
+        try {
+            AudioRecord r = new AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, N * 4));
+            if (r.getState() != AudioRecord.STATE_INITIALIZED) { r.release(); status.setText("Не удалось открыть микрофон."); return; }
+            r.startRecording(); recorder = r; listening = true; int session = ++generation; status.setText("Слушаю… сыграйте одну струну");
+            new Thread(() -> capture(r, session)).start();
+        } catch (Exception e) { status.setText("Не удалось запустить микрофон."); }
+    }
+    private void capture(AudioRecord r, int session) {
+        short[] buffer = new short[N];
+        try {
+            while (listening && generation == session) {
+                int filled = 0;
+                while (filled < N && listening && generation == session) { int n = r.read(buffer, filled, N-filled); if (n <= 0) break; filled += n; }
+                if (filled != N) break;
+                double hz = detect(buffer);
+                runOnUiThread(() -> { if (listening && generation == session) showPitch(hz); });
+            }
+        } catch (Exception ignored) { } finally {
+            try { r.stop(); } catch (Exception ignored) { } r.release();
+            runOnUiThread(() -> { if (generation == session && listening) { listening = false; recorder = null; status.setText("Микрофон остановлен. Попробуйте ещё раз."); } });
+        }
+    }
+    private double detect(short[] data) {
+        double mean = 0; for (short s : data) mean += s; mean /= data.length;
+        double energy = 0; for (short s : data) { double x = s - mean; energy += x*x; }
+        if (Math.sqrt(energy/data.length) < 250) return 0;
+        // Normalized difference (YIN), using a threshold and parabolic interpolation.
+        int maxLag = RATE / 65, minLag = RATE / 400; double[] cmnd = new double[maxLag+1]; double sum = 0;
+        for (int lag=1; lag<=maxLag; lag++) {
+            double diff=0; for (int i=0; i<N-maxLag; i++) { double d=data[i]-data[i+lag]; diff+=d*d; }
+            sum += diff; cmnd[lag] = sum == 0 ? 1 : diff * lag / sum;
+        }
+        int best = -1;
+        for (int lag=minLag; lag<maxLag; lag++) if (cmnd[lag] < 0.15) { while (lag+1<=maxLag && cmnd[lag+1] < cmnd[lag]) lag++; best=lag; break; }
+        if (best < 0) return 0;
+        double refined = best;
+        if (best > 1 && best < maxLag) { double a=cmnd[best-1], b=cmnd[best], c=cmnd[best+1], denom=a-2*b+c; if (Math.abs(denom)>1e-9) refined += 0.5*(a-c)/denom; }
+        return RATE/refined;
+    }
+    private void showPitch(double hz) {
+        if (hz <= 0) { pitch.setText("—"); deviation.setText(""); status.setText("Слушаю… сыграйте одну струну"); return; }
+        int mode=tuning, nearest=0; double best=Double.MAX_VALUE, cents=0;
+        for (int i=0;i<6;i++) { double c=1200*Math.log(hz/frequencies[mode][i])/Math.log(2); if (Math.abs(c)<best) { best=Math.abs(c); cents=c; nearest=i; } }
+        pitch.setText(notes[mode][nearest]); deviation.setText(String.format(Locale.US, "%+.0f центов   ·   %.1f Гц", cents, hz));
+        deviation.setTextColor(Math.abs(cents)<=5 ? 0xff50d6ad : 0xffffc66d);
+        status.setText(Math.abs(cents)<=5 ? "✓ Струна настроена" : cents < 0 ? "↑ Подтяните струну" : "↓ Ослабьте струну");
+    }
+    private void stopListening() { listening=false; generation++; AudioRecord r=recorder; recorder=null; if (r != null) try { r.stop(); } catch (Exception ignored) {} pitch.setText("—"); deviation.setText(""); status.setText("Остановлено"); }
+    @Override protected void onPause() { super.onPause(); if (listening) stopListening(); }
+    private void checkUpdate(boolean manual) {
+        if (manual) updateStatus.setText("Проверяем GitHub…");
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection)new URL("https://api.github.com/repos/zigorminsk-debug/guitar-tuner/releases/latest").openConnection(); conn.setConnectTimeout(10000); conn.setReadTimeout(10000); conn.setRequestProperty("Accept", "application/vnd.github+json");
+                if (conn.getResponseCode()!=200) throw new Exception("HTTP " + conn.getResponseCode());
+                ByteArrayOutputStream out = new ByteArrayOutputStream(); try (InputStream in=conn.getInputStream()) { byte[] b=new byte[4096]; int n; while ((n=in.read(b))!=-1 && out.size()<1000000) out.write(b,0,n); }
+                JSONObject release=new JSONObject(out.toString("UTF-8")); String tag=release.getString("tag_name");
+                if (!tag.matches("build-[0-9]+")) throw new Exception("Invalid tag");
+                long remote=Long.parseLong(tag.substring(6)); long local=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
+                String url=release.getString("html_url"); if (!url.startsWith("https://github.com/zigorminsk-debug/guitar-tuner/releases/tag/")) throw new Exception("Invalid URL");
+                runOnUiThread(() -> { if (isFinishing() || isDestroyed()) return; if (remote>local) { updateStatus.setText("Доступна сборка " + remote); new AlertDialog.Builder(this).setTitle("Доступно обновление").setMessage("Сборка " + remote + ". Откройте страницу релиза, скачайте APK и подтвердите установку.").setPositiveButton("Открыть GitHub", (d,w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)))).setNegativeButton("Позже", null).show(); } else if (manual) updateStatus.setText("Установлена последняя версия."); });
+            } catch (Exception e) { if (manual) runOnUiThread(() -> updateStatus.setText("Не удалось проверить обновления. Проверьте интернет или попробуйте позже.")); } finally { if (conn != null) conn.disconnect(); }
+        }).start();
+    }
+}
