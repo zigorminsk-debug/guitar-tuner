@@ -12,6 +12,7 @@ import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.WindowManager;
+import android.view.WindowInsets;
 import android.widget.*;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
