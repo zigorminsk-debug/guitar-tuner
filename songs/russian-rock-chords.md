@@ -12,6 +12,7 @@
 | Группа крови | куплет: Am – Em – Am – G; припев: Am – Em – Dm – G | [svoy-lad.by](https://svoy-lad.by/gitarnye-stati/russkii-rok-na-gitare-5-pesen-dlya-dusevnyx-posidelok) |
 | Звезда по имени Солнце | Am – C – Dm – G | [tabakk.com](https://tabakk.com/tabs/kino/zvezda-po-imeni-solnce-14301.html) |
 | Кукушка | вступление: Am – C – G – G; куплет: Am – G – Dm – Am; припев: G – F – Am | [akkords.online](https://akkords.online/akkordy/kino/kukushka/) |
+| Перемен | куплет: F#m – A – E – F#m; припев: Bm – A – E – F#m | [akkords.pro](https://akkords.pro/songs/kino/peremen/) |
 | Восьмиклассница | см. источник | [chorder.ru](https://chorder.ru/categories/russkij-rok) |
 | Красно-жёлтые дни | см. источник | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
 | Электричка | см. источник | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
@@ -24,13 +25,14 @@
 | Наваждение | Am – F – C – E | [spoemte.top](https://spoemte.top/15465600/all.htm) |
 | КГБ-рок | Fm – G# – A#m | [oduvanchik.net](https://www.oduvanchik.net/view_song.php?id=5160) |
 | Всё идёт по плану | см. источник | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
+| Всё как у людей | Hm – F# – Em – F# – Hm – G – Em – F# (куплет и припев) | [oduvanchik.net](https://www.oduvanchik.net/view_song.php?id=1035) |
 | Песенка про чёрную гуашь и надежду | см. источник | [pesni.ru](https://pesni.ru/playlists/10-russkii-rok-akkordy-lucsix-pesen) |
 
 ## ДДТ (Юрий Шевчук)
 
 | Песня | Аккорды | Источник |
 | --- | --- | --- |
-| Что такое осень | см. источник | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
+| Что такое осень | тональность Em: куплет Em – H7 – Em – E – Am – H7 – Em – C; припев Em – C – Am – H7 | [nagitaru.ru](https://nagitaru.ru/chto-takoe-osen-akkordyi/) |
 | Это всё | см. источник | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
 | Небо над озером | см. источник | [pesni.ru](https://pesni.ru/playlists/10-russkii-rok-akkordy-lucsix-pesen) |
 | Родина | см. источник | [akkords.pro](https://akkords.pro/tag/russkij-rok/) |
@@ -40,14 +42,14 @@
 | Песня | Аккорды | Источник |
 | --- | --- | --- |
 | Друзьям | см. источник | [pesni.ru](https://pesni.ru/playlists/10-russkii-rok-akkordy-lucsix-pesen) |
-| Кони | см. источник | [pesni.ru](https://pesni.ru/playlists/10-russkii-rok-akkordy-lucsix-pesen) |
+| Кони (Кони беспредела) | F – Am – Em – Am – F – C – Dm – F (в тональности источника) | [wispoz.com](https://wispoz.com/akkords/show?id=234) |
 
 ## Наутилус Помпилиус (Вячеслав Бутусов)
 
 | Песня | Аккорды | Источник |
 | --- | --- | --- |
 | Отход на север | Gm – C – A (баррэ); на странице: капо 5 лад → Dm, G, E | [pesni.ru](https://pesni.ru/ru/3203-nautilus-pompilius/22659-otxod-na-sever) |
-| Крылья | см. источник | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
+| Крылья | вступление и куплет: Em – H7 – Am – H7; припев: F – Em – F – Em, D – Em – D – Em | [5lad.org](https://top.5lad.org/akkordy/nautilus-pompilius/krylya) |
 
 ## Ария
 
@@ -67,13 +69,14 @@
 | Песня | Аккорды | Источник |
 | --- | --- | --- |
 | Прости меня, моя любовь | Am – G – Am – Dm – G – Em – Dm – E | [svoy-lad.by](https://svoy-lad.by/gitarnye-stati/russkii-rok-na-gitare-5-pesen-dlya-dusevnyx-posidelok) |
+| Хочешь | припев: Am – F – Dm – C – G (по источнику, с проигрышем) | [591.amdm.ru](https://591.amdm.ru/akkordi/zemfira/106714/hochesh/) |
 | ПММЛ | см. источник | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
 
 ## Сплин
 
 | Песня | Аккорды | Источник |
 | --- | --- | --- |
-| Выхода нет | см. источник | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
+| Выхода нет | куплет: C – G – D – Em – C – G; припев: Em – C – G – D | [akkords.pro](https://akkords.pro/songs/splin/vyxoda-net/) |
 | Танцуй | см. источник | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
 
 ## Другие группы
@@ -82,9 +85,25 @@
 | --- | --- | --- |
 | Машина времени | Однажды мир прогнётся под нас | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
 | Король и Шут | Кукла колдуна | [chordzilla.ru](https://chordzilla.ru/tag/russkiy-rok/) |
-| Сектор Газа | Демобилизация | [chorder.ru](https://chorder.ru/categories/russkij-rok) |
+| Сектор Газа | Демобилизация | Cm – Gm – G – G7 (куплет и припев) | [mychords.net](https://mychords.net/ru/sektor-gaza/220564-sektor-gaza-demobilizatsiya.html) |
 | Чайф | Пусть тебе приснится | A – E – A – D – A – E – F#m – D (куплет и припев, повтор) — [pesni.ru](https://pesni.ru/ru/169-caif/31996-pust-tebe-ppisnitsia) |
 | Звери | Дожди-пистолеты | [pesni.ru](https://pesni.ru/playlists/10-russkii-rok-akkordy-lucsix-pesen) |
+
+## Новые песни (третий раунд поиска)
+
+### Машина Времени (Андрей Макаревич)
+
+| Песня | Аккорды | Источник |
+| --- | --- | --- |
+| Поворот | тональность C: куплет C – A7 – Dm – C – G7; припев Dm – G7 – C – A7 – Dm | [primoaccordo.net](https://primoaccordo.net/mashina-vremeni-2/povorot.htm) |
+
+### Чиж и Ко
+
+| Песня | Аккорды | Источник |
+| --- | --- | --- |
+| О любви | C – E – Am – F – G7 (повтор в куплетах) | [guitarflow.ru](https://guitarflow.ru/songs/chizh-i-ko/o-lyubvi/) |
+| ОК | D – F# – Bm – G – A – D – A (куплет и припев) | [guitarflow.ru](https://guitarflow.ru/songs/chizh-i-ko/ok/) |
+| Перекрёсток | Dm – A7 – Dm – Bb7 – Dm – D7 – Dm (повтор) | [guitarflow.ru](https://guitarflow.ru/songs/chizh-i-ko/perekryostok-2/) |
 
 ## Ещё песни из подборки pesni.ru
 
@@ -257,3 +276,13 @@
 - [tabakk.com — Звезда по имени Солнце (Кино)](https://tabakk.com/tabs/kino/zvezda-po-imeni-solnce-14301.html)
 - [spoemte.top — Гражданская Оборона: аккорды](https://spoemte.top/15465600/all.htm)
 - [oduvanchik.net — КГБ-рок (Гражданская оборона)](https://www.oduvanchik.net/view_song.php?id=5160)
+- [oduvanchik.net — Всё как у людей (Гражданская оборона)](https://www.oduvanchik.net/view_song.php?id=1035)
+- [nagitaru.ru — Что такое осень (ДДТ)](https://nagitaru.ru/chto-takoe-osen-akkordyi/)
+- [akkords.pro — Выхода нет (Сплин)](https://akkords.pro/songs/splin/vyxoda-net/)
+- [akkords.pro — Перемен (Кино)](https://akkords.pro/songs/kino/peremen/)
+- [5lad.org — Крылья (Наутилус Помпилиус)](https://top.5lad.org/akkordy/nautilus-pompilius/krylya)
+- [wispoz.com — Кони беспредела (Аквариум)](https://wispoz.com/akkords/show?id=234)
+- [mychords.net — Демобилизация (Сектор Газа)](https://mychords.net/ru/sektor-gaza/220564-sektor-gaza-demobilizatsiya.html)
+- [591.amdm.ru — Хочешь (Земфира)](https://591.amdm.ru/akkordi/zemfira/106714/hochesh/)
+- [primoaccordo.net — Поворот (Машина Времени)](https://primoaccordo.net/mashina-vremeni-2/povorot.htm)
+- [guitarflow.ru — Чиж и Ко: О любви, ОК, Перекрёсток](https://guitarflow.ru/songs/chizh-i-ko/o-lyubvi/)
